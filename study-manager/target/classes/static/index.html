@@ -1271,6 +1271,8 @@
     function parseLineToSchedule(raw, currentWeek) {
       let line = raw.trim();
       if (!line) return null;
+      const mSoTuan = String(currentWeek).match(/tuần\s*(\d+)/i);
+      const tuanNumber = mSoTuan ? Number(mSoTuan[1]) : tuanDangXem;
 
       let thu = null;
       const mThu = line.match(/(?:thứ\s*([2-7])|\bT([2-7])\b|(chủ\s*nhật|\bCN\b))/i);
@@ -1330,6 +1332,7 @@
       if (!tenMon || !thu) return null;
       return {
         week: currentWeek,
+        tuan: tuanNumber,
         tenMon,
         giangVien,
         phongHoc,
@@ -1346,18 +1349,45 @@
       input.value = '';
       addMsg(text, 'user');
 
-      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-      let currentWeek = 'Tuần hiện tại';
-      const parsed = [];
+      let parsed = [];
 
-      for (const line of lines) {
-        // Nhận diện dòng tiêu đề tuần (VD: "Tuần 1", "Tuần 2 (04/01 - 10/01)", "28/12 - 03/01")
-        if (/^(tuần\s*\d+|week\s*\d+)/i.test(line) || /^\d{1,2}\/\d{1,2}\s*[-–]\s*\d{1,2}\/\d{1,2}/.test(line)) {
-          currentWeek = line;
-          continue;
+      if (text.startsWith('[') || text.startsWith('{')) {
+        try {
+          const raw = JSON.parse(text);
+          const list = Array.isArray(raw) ? raw : [raw];
+          parsed = list
+            .filter(item => item && typeof item === 'object')
+            .map(item => {
+              const tuan = Number(item.tuan) || tuanDangXem;
+              return {
+                week: `Tuần ${tuan}`,
+                tuan,
+                tenMon: String(item.tenMon || item.mon || '').trim(),
+                giangVien: String(item.giangVien || item.gv || '').trim(),
+                phongHoc: String(item.phongHoc || item.phong || '').trim(),
+                thuTrongTuan: Number(item.thuTrongTuan || item.thu),
+                gioBatDau: String(item.gioBatDau || item.bd || '06:30').slice(0, 5),
+                gioKetThuc: String(item.gioKetThuc || item.kt || '09:00').slice(0, 5),
+              };
+            })
+            .filter(p => p.tenMon && p.thuTrongTuan);
+        } catch (err) {
+          addMsg('⚠️ JSON không hợp lệ. Bạn kiểm tra lại dấu ngoặc, dấu phẩy hoặc dấu nháy kép <code>"</code> nhé.');
+          return;
         }
-        const item = parseLineToSchedule(line, currentWeek);
-        if (item) parsed.push(item);
+      } else {
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let currentWeek = `Tuần ${tuanDangXem}`;
+
+        for (const line of lines) {
+          // Nhận diện dòng tiêu đề tuần (VD: "Tuần 1", "Tuần 2 (04/01 - 10/01)", "28/12 - 03/01")
+          if (/^(tuần\s*\d+|week\s*\d+)/i.test(line) || /^\d{1,2}\/\d{1,2}\s*[-–]\s*\d{1,2}\/\d{1,2}/.test(line)) {
+            currentWeek = line;
+            continue;
+          }
+          const item = parseLineToSchedule(line, currentWeek);
+          if (item) parsed.push(item);
+        }
       }
 
       if (!parsed.length) {
@@ -1413,7 +1443,8 @@
             phongHoc: s.phongHoc,
             thuTrongTuan: s.thuTrongTuan,
             gioBatDau: s.gioBatDau,
-            gioKetThuc: s.gioKetThuc
+            gioKetThuc: s.gioKetThuc,
+            tuan: s.tuan || tuanDangXem
           }),
         });
         if (res.ok) {
