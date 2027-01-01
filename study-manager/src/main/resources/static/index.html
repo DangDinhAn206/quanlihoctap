@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OneUni Study — Quản Lý Học Tập</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin: 2px 0 4px;
+    }
+
+    .quick-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .chip-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .day-title {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .day-date {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .btn-mini-add {
+      position: absolute;
+      right: 2px;
+      top: 0;
+      background: transparent;
+      color: var(--primary);
+      border: none;
+      padding: 0 4px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f2544;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Floating AI Chatbox */
+    .chat-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(29, 78, 216, 0.35);
+      z-index: 1000;
+      transition: transform 0.15s ease;
+    }
+
+    .chat-fab:hover {
+      transform: scale(1.06);
+    }
+
+    .chat-box {
+      position: fixed;
+      right: 22px;
+      bottom: 88px;
+      width: 380px;
+      max-width: calc(100vw - 32px);
+      height: 500px;
+      max-height: calc(100vh - 120px);
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.22);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+    }
+
+    .chat-box.open {
+      display: flex;
+    }
+
+    .chat-head {
+      background: #0f2544;
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .chat-head button {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    .msg {
+      max-width: 92%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .msg-bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      background: #1d4ed8;
+      color: #fff;
+    }
+
+    .preview-card {
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 12px;
+    }
+
+    .preview-item {
+      padding: 5px 0;
+      border-bottom: 1px dashed #bfdbfe;
+    }
+
+    .preview-item:last-child {
+      border-bottom: none;
+    }
+
+    .chat-input-area {
+      padding: 10px;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+    }
+
+    .chat-input-area textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      max-height: 90px;
+    }
+
+    .week-group {
+      margin-top: 6px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+    }
+
+    .week-group-title {
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 4px 8px;
+    }
+
+    .week-group-body {
+      padding: 4px 8px;
+    }
+
+    .chat-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-undo-head {
+      background: #f59e0b;
+      color: #0f172a;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-undo-head:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .week-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    .week-nav-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .week-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f2544;
+      background: #dbeafe;
+      padding: 5px 12px;
+      border-radius: 8px;
+      margin: 0 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">OU</div>
+        <div>
+          <div class="brand-title">OneUni Study</div>
+          <div class="brand-sub">Cổng học tập sinh viên</div>
+        </div>
+      </div>
+
+      <button class="nav-btn active" data-tab="overview">🏠 Tổng quan</button>
+      <button class="nav-btn" data-tab="subjects">📚 Quản lý môn học</button>
+      <button class="nav-btn" data-tab="schedule">📅 Lịch học tuần</button>
+      <button class="nav-btn" data-tab="assignments">📝 Bài tập</button>
+      <button class="nav-btn" data-tab="alerts">🔔 Thông báo</button>
+
+      <div class="sidebar-footer">
+        <strong>Đặng Đình An</strong>
+        <div style="margin-top:2px;">MSSV: 24711161 • KTPM</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <h1 id="page-title">Tổng quan học tập</h1>
+        <div class="topbar-meta">
+          <span id="today-label"></span>
+          <button class="btn-secondary" onclick="loadAll()">↻ Làm mới</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Tab 1: Tổng quan -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Môn trong lịch tuần</div>
+                <div class="stat-value" id="stat-mon">0</div>
+              </div>
+              <div class="stat-icon" style="background:#eff6ff; color:#1d4ed8;">📚</div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Lịch học hôm nay</div>
+                <div class="stat-value" id="stat-homnay">0</div>
+              </div>
+              <div class="stat-icon" style="background:#ecfdf5; color:#059669;">🗓️</div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Bài tập chưa xong</div>
+                <div class="stat-value" id="stat-chuaxong">0</div>
+              </div>
+              <div class="stat-icon" style="background:#fef3c7; color:#d97706;">✍️</div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Sắp hết hạn (3 ngày)</div>
+                <div class="stat-value" id="stat-saphan">0</div>
+              </div>
+              <div class="stat-icon" style="background:#fee2e2; color:#dc2626;">⏰</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h2>📅 Lịch học hôm nay</h2>
+                <button class="btn-secondary" onclick="switchTab('schedule')">Xem cả tuần</button>
+              </div>
+              <div id="ov-lich"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>⏰ Bài tập sắp hết hạn</h2>
+                <button class="btn-secondary" onclick="switchTab('assignments')">Quản lý</button>
+              </div>
+              <div id="ov-baitap"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 2: Quản lý môn học & Giảng viên -->
+        <section id="tab-subjects" class="tab-panel">
+          <div class="card" id="card-form-subject">
+            <div class="card-header">
+              <h2>Thêm / Chỉnh sửa môn học & giảng viên</h2>
+            </div>
+            <form id="form-subject" class="form-grid">
+              <input type="hidden" id="mh-id" />
+              <input type="text" id="mh-ma" placeholder="Mã học phần (VD: 4203015413) *" required />
+              <input type="text" id="mh-ten" placeholder="Tên môn học *" class="span-2" required />
+
+              <select id="mh-hk" required>
+                <option value="1">Học kỳ 1</option>
+                <option value="2">Học kỳ 2</option>
+                <option value="3">Học kỳ 3</option>
+                <option value="4">Học kỳ 4</option>
+                <option value="5">Học kỳ 5</option>
+                <option value="6" selected>Học kỳ 6</option>
+                <option value="7">Học kỳ 7</option>
+                <option value="8">Học kỳ 8</option>
+                <option value="9">Học kỳ 9</option>
+              </select>
+              <input type="number" id="mh-tc" placeholder="Số tín chỉ" min="0" max="15" value="3" required />
+              <select id="mh-loai">
+                <option value="Bắt buộc">Bắt buộc</option>
+                <option value="Tự chọn">Tự chọn</option>
+              </select>
+
+              <input type="text" id="mh-gv" placeholder="Tên giảng viên" list="datalist-gv" />
+              <input type="email" id="mh-email" placeholder="Email giảng viên" />
+              <input type="text" id="mh-sdt" placeholder="Số điện thoại giảng viên" />
+
+              <label class="span-3" style="font-size:13px; display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="mh-dat" style="width:auto;" /> Đã đạt môn học này
+              </label>
+
+              <div class="span-3" style="display:flex; gap:8px;">
+                <button type="submit" class="btn-primary">💾 Lưu môn học</button>
+                <button type="button" class="btn-secondary" onclick="resetFormSubject()">Hủy sửa</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+              <h2>Danh sách môn học & thông tin giảng viên</h2>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select id="cur-hk" style="width:140px;" onchange="dongBoHocKyForm(); renderSubjects();">
+                  <option value="all">Tất cả học kỳ</option>
+                  <option value="1">Học kỳ 1</option>
+                  <option value="2">Học kỳ 2</option>
+                  <option value="3">Học kỳ 3</option>
+                  <option value="4">Học kỳ 4</option>
+                  <option value="5">Học kỳ 5</option>
+                  <option value="6" selected>Học kỳ 6</option>
+                  <option value="7">Học kỳ 7</option>
+                  <option value="8">Học kỳ 8</option>
+                  <option value="9">Học kỳ 9</option>
+                </select>
+                <input id="cur-search" type="text" placeholder="🔍 Tìm tên môn / mã HP / GV..." style="width:240px;"
+                  oninput="renderSubjects()" />
+              </div>
+            </div>
+            <div id="list-subjects"></div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Lịch học tuần -->
+        <section id="tab-schedule" class="tab-panel">
+          <div class="card" id="card-form-lich">
+            <div class="card-header">
+              <h2>⚡ Thêm nhanh / Chỉnh sửa lịch học</h2>
+            </div>
+            <form id="form-lich" class="form-grid">
+              <input type="hidden" id="lh-id" />
+              <select id="lh-mon" class="span-2" required onchange="tuDongDienGiangVien()">
+                <option value="">-- Chọn môn học (tự điền GV) --</option>
+              </select>
+              <select id="lh-thu" required>
+                <option value="2">Thứ 2</option>
+                <option value="3">Thứ 3</option>
+                <option value="4">Thứ 4</option>
+                <option value="5">Thứ 5</option>
+                <option value="6">Thứ 6</option>
+                <option value="7">Thứ 7</option>
+                <option value="8">Chủ nhật</option>
+              </select>
+              <select id="lh-tuan" required title="Chọn tuần học">
+                <option value="1">Tuần 1</option>
+                <option value="2">Tuần 2</option>
+                <option value="3">Tuần 3</option>
+                <option value="4">Tuần 4</option>
+                <option value="5">Tuần 5</option>
+                <option value="6">Tuần 6</option>
+                <option value="7">Tuần 7</option>
+                <option value="8">Tuần 8</option>
+                <option value="9">Tuần 9</option>
+                <option value="10">Tuần 10</option>
+              </select>
+              <input type="text" id="lh-gv" placeholder="Giảng viên (tự động điền)" list="datalist-gv" />
+              <input type="text" id="lh-phong" placeholder="Phòng học (chọn hoặc gõ)" list="datalist-phong" />
+              <div style="display:flex; gap:6px;">
+                <input type="time" id="lh-bd" required value="06:30" />
+                <input type="time" id="lh-kt" required value="09:00" />
+              </div>
+
+              <!-- Thanh chọn nhanh ca học 1 chạm -->
+              <div class="span-3 quick-bar">
+                <span class="quick-label">Ca học nhanh:</span>
+                <button type="button" class="chip-btn" onclick="chonCaHoc('06:30','09:00')">Tiết 1–3
+                  (06:30–09:00)</button>
+                <button type="button" class="chip-btn" onclick="chonCaHoc('09:10','11:40')">Tiết 4–6
+                  (09:10–11:40)</button>
+                <button type="button" class="chip-btn" onclick="chonCaHoc('12:30','15:00')">Tiết 7–9
+                  (12:30–15:00)</button>
+                <button type="button" class="chip-btn" onclick="chonCaHoc('15:10','17:40')">Tiết 10–12
+                  (15:10–17:40)</button>
+                <button type="button" class="chip-btn" onclick="chonCaHoc('18:00','20:30')">Tối (18:00–20:30)</button>
+              </div>
+
+              <div class="span-3" style="display:flex; gap:8px;">
+                <button type="submit" class="btn-primary">💾 Lưu lịch học</button>
+                <button type="button" class="btn-secondary" onclick="resetFormLich()">Làm mới form</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Thời khóa biểu trong tuần</h2>
+              <span class="item-sub">Bấm dấu <strong>+</strong> ở từng thứ để thêm nhanh vào đúng ngày đó</span>
+            </div>
+            <div class="week-toolbar">
+              <div class="week-nav-group">
+                <button type="button" class="btn-secondary" onclick="doiTuan(-1)">◀ Tuần trước</button>
+                <button type="button" class="btn-primary" onclick="veTuanHienTai()">Tuần hiện tại</button>
+                <button type="button" class="btn-secondary" onclick="doiTuan(1)">Tuần sau ▶</button>
+                <span id="week-label" class="week-badge">Tuần 1</span>
+              </div>
+
+              <div class="week-nav-group">
+                <span class="quick-label">Sao chép sang:</span>
+                <select id="copy-to-week" style="width:95px; padding:5px 8px;">
+                  <option value="1">Tuần 1</option>
+                  <option value="2" selected>Tuần 2</option>
+                  <option value="3">Tuần 3</option>
+                  <option value="4">Tuần 4</option>
+                  <option value="5">Tuần 5</option>
+                  <option value="6">Tuần 6</option>
+                  <option value="7">Tuần 7</option>
+                  <option value="8">Tuần 8</option>
+                  <option value="9">Tuần 9</option>
+                  <option value="10">Tuần 10</option>
+                </select>
+                <button type="button" class="btn-secondary" onclick="saoChepTuan()">📋 Sao chép lịch</button>
+              </div>
+            </div>
+            <div id="timetable" class="timetable"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: Bài tập -->
+        <section id="tab-assignments" class="tab-panel">
+          <div class="card" id="card-form-baitap">
+            <div class="card-header">
+              <h2>⚡ Thêm nhanh / Chỉnh sửa bài tập</h2>
+            </div>
+            <form id="form-baitap" class="form-grid">
+              <input type="hidden" id="bt-id" />
+              <select id="bt-lich" required></select>
+              <input type="text" id="bt-tieude" placeholder="Tiêu đề bài tập *" class="span-2" required />
+
+              <!-- Chip chọn nhanh tiêu đề -->
+              <div class="span-3 quick-bar">
+                <span class="quick-label">Mẫu nhanh:</span>
+                <button type="button" class="chip-btn" onclick="chonTieuDe('Bài tập thực hành')">Bài tập thực
+                  hành</button>
+                <button type="button" class="chip-btn" onclick="chonTieuDe('Báo cáo nhóm')">Báo cáo nhóm</button>
+                <button type="button" class="chip-btn" onclick="chonTieuDe('Lab tuần này')">Lab tuần này</button>
+                <button type="button" class="chip-btn" onclick="chonTieuDe('Ôn tập kiểm tra')">Ôn tập kiểm tra</button>
+                <button type="button" class="chip-btn" onclick="chonTieuDe('Nộp slide thuyết trình')">Nộp slide thuyết
+                  trình</button>
+              </div>
+
+              <textarea id="bt-mota" placeholder="Mô tả / ghi chú (không bắt buộc)" rows="2" class="span-2"></textarea>
+              <input type="datetime-local" id="bt-han" required />
+
+              <!-- Chọn nhanh hạn nộp 1 chạm -->
+              <div class="span-3 quick-bar">
+                <span class="quick-label">Hạn nộp nhanh:</span>
+                <button type="button" class="chip-btn" onclick="chonHanNop(0)">Hôm nay 23:59</button>
+                <button type="button" class="chip-btn" onclick="chonHanNop(1)">Ngày mai 23:59</button>
+                <button type="button" class="chip-btn" onclick="chonHanNop(3)">+3 ngày</button>
+                <button type="button" class="chip-btn" onclick="chonHanNop(7)">+7 ngày</button>
+              </div>
+
+              <label class="span-3" style="font-size:13px; display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="bt-done" style="width:auto;" /> Đã hoàn thành
+              </label>
+              <div class="span-3" style="display:flex; gap:8px;">
+                <button type="submit" class="btn-primary">💾 Lưu bài tập</button>
+                <button type="button" class="btn-secondary" onclick="resetFormBaiTap()">Làm mới form</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Danh sách bài tập</h2>
+              <span class="item-sub">Tick ô vuông bên trái để đánh dấu hoàn thành ngay</span>
+            </div>
+            <div id="list-baitap"></div>
+          </div>
+        </section>
+
+        <!-- Tab 5: Thông báo -->
+        <section id="tab-alerts" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2>🔔 Trung tâm thông báo</h2>
+            </div>
+            <div id="alerts-full"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Gợi ý tự động cho Phòng học & Giảng viên -->
+  <datalist id="datalist-phong"></datalist>
+  <datalist id="datalist-gv"></datalist>
+
+  <!-- Toast thông báo thao tác nhanh -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Nút mở Agent Chatbox -->
+  <button class="chat-fab" onclick="toggleChat()" title="Trợ lý thêm lịch học nhanh">🤖</button>
+
+  <div id="chat-box" class="chat-box">
+    <div class="chat-head">
+      <span>🤖 Trợ lý thêm lịch học</span>
+      <button onclick="toggleChat()">✕</button>
+    </div>
+    <div id="chat-messages" class="chat-messages">
+      <div class="msg msg-bot">Chào bạn! Dán lịch học vào đây (mỗi dòng 1 buổi), mình sẽ tự động bóc tách và lưu vào SQL
+        Server giúp bạn.
+
+        Ví dụ:
+        Thứ 2 Công nghệ phần mềm 06:30-09:00 H3.1
+        T4 | Mạng máy tính | 12:30-15:00 | H5.2 | Thầy Nam
+        Thứ 6 Phát triển giao diện ứng dụng tiết 4-6 V3.1</div>
+    </div>
+    <div class="chat-input-area">
+      <textarea id="chat-input" rows="2"
+        placeholder="Dán lịch học vào đây (Enter để gửi, Shift+Enter xuống dòng)..."></textarea>
+      <button class="btn-primary" onclick="sendChat()" style="padding:8px 12px;">Gửi</button>
+    </div>
+  </div>
+  <button class="chat-fab" onclick="toggleChat()" title="Trợ lý thêm lịch học nhanh">🤖</button>
+
+  <div id="chat-box" class="chat-box">
+    <div class="chat-head">
+      <span>🤖 Trợ lý thêm lịch học</span>
+      <div class="chat-head-actions">
+        <button id="btn-undo-head" class="btn-undo-head" onclick="undoLastBatch()" disabled
+          title="Hoàn tác đợt thêm gần nhất">↩️ Undo</button>
+        <button onclick="toggleChat()">✕</button>
+      </div>
+    </div>
+
+    <div id="chat-messages" class="chat-messages">
+      <div class="msg msg-bot">Chào bạn! Dán lịch học vào đây — mình sẽ <strong>tự phân chia theo tuần</strong>, sắp xếp
+        theo Thứ &amp; giờ, và hỗ trợ <strong>↩️ Undo</strong> nếu thêm nhầm.
+
+        Ví dụ:
+        Tuần 1 (28/12 - 03/01)
+        Thứ 3 Công nghệ phần mềm 06:30-09:00 X13.07 | Nguyễn Thị Hạnh
+
+        Tuần 2 (04/01 - 10/01)
+        Thứ 5 Thống kê máy tính và ứng dụng 18:00-20:30 H3.1.1 | Phan Hồng Tín</div>
+    </div>
+
+    <div class="chat-input-area">
+      <textarea id="chat-input" rows="2" placeholder="Dán lịch học (có thể kèm dòng 'Tuần 1', 'Tuần 2'...)"></textarea>
+      <button class="btn-primary" onclick="sendChat()" style="padding:8px 12px;">Gửi</button>
+    </div>
+  </div>
+  <script>
+    const API_MON = '/api/mon-hoc';
+    const API_LICH = '/api/lich-hoc';
+    const API_BT = '/api/bai-tap';
+    const STORAGE_ROOMS = 'oneuni_rooms_v1';
+    const DEFAULT_ROOMS = ['H3.1', 'H3.2', 'H4.1', 'H4.2', 'H5.1', 'H5.2', 'V3.1', 'X10.1', 'X12.1'];
+
+    // Dữ liệu môn học mặc định (tự động nạp xuống SQL Server nếu bảng mon_hoc đang trống)
+    const MON_HOC_MAC_DINH = [
+      // Học kỳ 1
+      { hk: 1, ma: '4203002009', ten: 'Nhập môn Tin học', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 1, ma: '4203003307', ten: 'Giáo dục thể chất 1', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 1, ma: '4203003848', ten: 'Nhập môn Lập trình', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 1, ma: '4203014164', ten: 'Triết học Mác - Lênin', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 1, ma: '4203015216', ten: 'Chứng chỉ Tiếng Anh', tc: 0, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 1, ma: '4203016600', ten: 'Giáo dục Quốc phòng và An Ninh', tc: 8, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      // Học kỳ 2
+      { hk: 2, ma: '4203000941', ten: 'Kỹ thuật lập trình', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203002137', ten: 'Hệ thống Máy tính', tc: 4, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203003192', ten: 'Kỹ năng làm việc nhóm', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203003259', ten: 'Toán cao cấp 1', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203003306', ten: 'Giáo dục thể chất 2', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203014165', ten: 'Kinh tế chính trị Mác - Lênin', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203015253', ten: 'Tiếng Anh 1', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 2, ma: '4203003395', ten: 'Logic học', tc: 3, loai: 'Tự chọn', dat: true, gv: '', email: '', sdt: '' },
+      // Học kỳ 3
+      { hk: 3, ma: '4203000901', ten: 'Cấu trúc rời rạc', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 3, ma: '4203000942', ten: 'Cấu trúc dữ liệu và giải thuật', tc: 4, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 3, ma: '4203001146', ten: 'Hệ cơ sở dữ liệu', tc: 4, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 3, ma: '4203003288', ten: 'Toán cao cấp 2', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 3, ma: '4203003591', ten: 'Lập trình hướng đối tượng', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 3, ma: '4203015254', ten: 'Tiếng Anh 2', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 3, ma: '4203015296', ten: 'Công nghệ thông tin trong chuyển đổi số', tc: 3, loai: 'Tự chọn', dat: true, gv: '', email: '', sdt: '' },
+      // Học kỳ 4
+      { hk: 4, ma: '4203001058', ten: 'Mạng máy tính', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 4, ma: '4203002145', ten: 'Hệ thống và Công nghệ Web', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 4, ma: '4203003347', ten: 'Những vấn đề xã hội và đạo đức nghề nghiệp', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 4, ma: '4203003753', ten: 'Phân tích thiết kế hệ thống', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 4, ma: '4203014166', ten: 'Hệ quản trị cơ sở dữ liệu NoSQL MongoDB', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 4, ma: '4203002070', ten: 'Lập trình hướng sự kiện với công nghệ Java', tc: 4, loai: 'Tự chọn', dat: true, gv: '', email: '', sdt: '' },
+      // Học kỳ 5
+      { hk: 5, ma: '4203000908', ten: 'Lý thuyết đồ thị', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 5, ma: '4203003198', ten: 'Phương pháp luận nghiên cứu khoa học', tc: 2, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 5, ma: '4203003501', ten: 'Phát triển ứng dụng', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 5, ma: '4203014168', ten: 'Mô hình hóa dữ liệu NoSQL MongoDB', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 5, ma: '4203015414', ten: 'Tư duy thiết kế và Trải nghiệm người dùng', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      { hk: 5, ma: '4203001076', ten: 'Tương tác người máy', tc: 3, loai: 'Tự chọn', dat: false, gv: '', email: '', sdt: '' },
+      // Học kỳ 6
+      { hk: 6, ma: '4203001004', ten: 'Nhập môn an toàn thông tin', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 6, ma: '4203001111', ten: 'Công nghệ phần mềm', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 6, ma: '4203003451', ten: 'Thống kê máy tính và ứng dụng', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 6, ma: '4203014167', ten: 'Chủ nghĩa xã hội khoa học', tc: 2, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 6, ma: '4203015413', ten: 'Phát triển giao diện ứng dụng', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 6, ma: '4203002146', ten: 'Lập trình phân tán với công nghệ Java', tc: 3, loai: 'Tự chọn', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 6, ma: '4203002349', ten: 'Lập trình phân tán với công nghệ .NET', tc: 3, loai: 'Tự chọn', dat: false, gv: '', email: '', sdt: '' },
+      // Học kỳ 7
+      { hk: 7, ma: '4203001432', ten: 'Lập trình cho thiết bị di động', tc: 4, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 7, ma: '4203003592', ten: 'Đảm bảo chất lượng và Kiểm thử phần mềm', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 7, ma: '4203014169', ten: 'Lịch sử Đảng Cộng sản Việt Nam', tc: 2, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 7, ma: '4203017678', ten: 'Pháp luật đại cương', tc: 3, loai: 'Bắt buộc', dat: true, gv: '', email: '', sdt: '' },
+      // Học kỳ 8
+      { hk: 8, ma: '4203000664', ten: 'Tư tưởng Hồ Chí Minh', tc: 2, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 8, ma: '4203001549', ten: 'Kiến trúc và Thiết kế Phần mềm', tc: 4, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 8, ma: '4203003147', ten: 'Công nghệ mới trong phát triển ứng dụng CNTT', tc: 3, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      // Học kỳ 9
+      { hk: 9, ma: '4203003098', ten: 'Thực tập doanh nghiệp', tc: 5, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+      { hk: 9, ma: '4203014170', ten: 'Khóa luận tốt nghiệp', tc: 8, loai: 'Bắt buộc', dat: false, gv: '', email: '', sdt: '' },
+    ];
+
+    let dsMonHoc = [];
+    let dsLich = [];
+    let dsBaiTap = [];
+    let dsHomNay = [];
+    let dsSapHan = [];
+
+    let dsPhong = (() => {
+      const saved = localStorage.getItem(STORAGE_ROOMS);
+      return saved ? JSON.parse(saved) : DEFAULT_ROOMS;
+    })();
+
+    const rememberRoom = (room) => {
+      const r = (room || '').trim();
+      if (!r || dsPhong.includes(r)) return;
+      dsPhong.unshift(r);
+      localStorage.setItem(STORAGE_ROOMS, JSON.stringify(dsPhong.slice(0, 20)));
+      renderDatalists();
+    };
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    const tenThu = (t) => (t === 8 ? 'Chủ nhật' : `Thứ ${t}`);
+
+    const pageTitles = {
+      overview: 'Tổng quan học tập',
+      subjects: 'Quản lý môn học & giảng viên',
+      schedule: 'Lịch học tuần',
+      assignments: 'Quản lý bài tập',
+      alerts: 'Thông báo nhắc nhở',
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+      document.getElementById('page-title').textContent = pageTitles[tab];
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('today-label').textContent =
+      new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+
+    function renderDatalists() {
+      const gvSet = [...new Set([
+        ...dsMonHoc.map(m => m.gv),
+        ...dsLich.map(l => l.giangVien),
+      ].filter(Boolean))];
+      document.getElementById('datalist-gv').innerHTML = gvSet.map(g => `<option value="${g}">`).join('');
+      document.getElementById('datalist-phong').innerHTML = dsPhong.map(p => `<option value="${p}">`).join('');
+    }
+
+    function chonCaHoc(bd, kt) {
+      document.getElementById('lh-bd').value = bd;
+      document.getElementById('lh-kt').value = kt;
+      showToast(`Đã chọn ca ${bd} – ${kt}`);
+    }
+
+    function chonHanNop(daysToAdd) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysToAdd);
+      d.setHours(23, 59, 0, 0);
+      const pad = (n) => String(n).padStart(2, '0');
+      document.getElementById('bt-han').value =
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T23:59`;
+    }
+
+    function chonTieuDe(text) {
+      const input = document.getElementById('bt-tieude');
+      input.value = text;
+      input.focus();
+    }
+
+    function dongBoHocKyForm() {
+      const hk = document.getElementById('cur-hk').value;
+      if (hk !== 'all' && !document.getElementById('mh-id').value) {
+        document.getElementById('mh-hk').value = hk;
+      }
+    }
+
+    function renderSubjectDropdown() {
+      const select = document.getElementById('lh-mon');
+      const currentVal = select.value;
+      const options = dsMonHoc
+        .slice()
+        .sort((a, b) => a.hk - b.hk || a.ten.localeCompare(b.ten))
+        .map(m => `<option value="${m.ten.replace(/"/g, '&quot;')}">${m.ten} (HK${m.hk})</option>`)
+        .join('');
+      select.innerHTML = `<option value="">-- Chọn môn học (tự điền GV) --</option>${options}`;
+      if (currentVal) select.value = currentVal;
+    }
+
+    function tuDongDienGiangVien() {
+      const tenMon = document.getElementById('lh-mon').value;
+      const found = dsMonHoc.find(m => m.ten === tenMon);
+      if (found && found.gv) {
+        document.getElementById('lh-gv').value = found.gv;
+      }
+      const oldLich = dsLich.find(l => l.tenMon === tenMon);
+      if (oldLich) {
+        if (!document.getElementById('lh-gv').value && oldLich.giangVien) {
+          document.getElementById('lh-gv').value = oldLich.giangVien;
+        }
+        if (!document.getElementById('lh-phong').value && oldLich.phongHoc) {
+          document.getElementById('lh-phong').value = oldLich.phongHoc;
+        }
+      }
+    }
+
+    function themNhanhVaoThu(thu) {
+      resetFormLich();
+      document.getElementById('lh-thu').value = thu;
+      document.getElementById('card-form-lich').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('lh-mon').focus();
+    }
+
+    function renderSubjects() {
+      const hk = document.getElementById('cur-hk').value;
+      const q = document.getElementById('cur-search').value.trim().toLowerCase();
+
+      const filtered = dsMonHoc.filter(m => {
+        const matchHK = hk === 'all' || String(m.hk) === hk;
+        const matchQ =
+          !q ||
+          m.ten.toLowerCase().includes(q) ||
+          (m.ma && m.ma.toLowerCase().includes(q)) ||
+          (m.gv && m.gv.toLowerCase().includes(q));
+        return matchHK && matchQ;
+      });
+
+      document.getElementById('list-subjects').innerHTML = filtered.length
+        ? filtered.map(m => `
+          <div class="list-item">
+            <div>
+              <strong>${m.ten}</strong>
+              <span class="badge" style="margin-left:6px;">HK${m.hk}</span>
+              <span class="badge ${m.dat ? 'badge-done' : ''}" style="margin-left:4px;">${m.dat ? 'Đã đạt' : m.loai}</span>
+              <div class="item-sub">Mã HP: ${m.ma || '-'} • ${m.tc} TC</div>
+              <div class="item-sub">👨‍🏫 GV: <strong>${m.gv || 'Chưa cập nhật'}</strong> ${m.email ? '• ' + m.email : ''} ${m.sdt ? '• ' + m.sdt : ''}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-primary" onclick="chonMonVaoLich(${m.id})">+ Lịch học</button>
+              <button class="btn-secondary" onclick="editSubject(${m.id})">Sửa</button>
+              <button class="btn-danger" onclick="deleteSubject(${m.id})">Xóa</button>
+            </div>
+          </div>`).join('')
+        : '<p class="item-sub">Không tìm thấy môn học phù hợp.</p>';
+
+      renderSubjectDropdown();
+      renderDatalists();
+    }
+
+    // Load toàn bộ dữ liệu từ SQL Server (MonHoc, LichHoc, BaiTap)
+    async function loadAll() {
+      const [rMon, rLich, rBT, rSapToi, rSapHan] = await Promise.all([
+        fetch(API_MON),
+        fetch(API_LICH),
+        fetch(API_BT),
+        fetch(`${API_LICH}/sap-toi`),
+        fetch(`${API_BT}/sap-het-han`),
+      ]);
+      dsMonHoc = await rMon.json();
+
+      // Tự động nạp danh sách môn mặc định vào SQL Server nếu DB đang trống
+      if (dsMonHoc.length === 0) {
+        const resSeed = await fetch(`${API_MON}/bulk`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(MON_HOC_MAC_DINH),
+        });
+        dsMonHoc = await resSeed.json();
+        showToast('Đã nạp danh sách môn học vào SQL Server ✓');
+      }
+
+      dsLich = await rLich.json();
+      dsBaiTap = await rBT.json();
+      dsHomNay = await rSapToi.json();
+      dsSapHan = await rSapHan.json();
+
+      renderStats();
+      renderOverview();
+      renderSubjects();
+      renderTimetable();
+      renderBaiTap();
+      renderAlertsFull();
+      renderDatalists();
+    }
+
+    // CRUD Môn học & Giảng viên (SQL Server)
+    document.getElementById('form-subject').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('mh-id').value;
+      const item = {
+        ma: document.getElementById('mh-ma').value.trim(),
+        ten: document.getElementById('mh-ten').value.trim(),
+        hk: Number(document.getElementById('mh-hk').value),
+        tc: Number(document.getElementById('mh-tc').value),
+        loai: document.getElementById('mh-loai').value,
+        gv: document.getElementById('mh-gv').value.trim(),
+        email: document.getElementById('mh-email').value.trim(),
+        sdt: document.getElementById('mh-sdt').value.trim(),
+        dat: document.getElementById('mh-dat').checked,
+      };
+      await fetch(id ? `${API_MON}/${id}` : API_MON, {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      });
+      showToast(id ? 'Đã cập nhật môn học vào DB ✓' : 'Đã lưu môn học vào DB ✓');
+      resetFormSubject();
+      loadAll();
+    });
+
+    function editSubject(id) {
+      const m = dsMonHoc.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('mh-id').value = m.id;
+      document.getElementById('mh-ma').value = m.ma || '';
+      document.getElementById('mh-ten').value = m.ten || '';
+      document.getElementById('mh-hk').value = m.hk || 6;
+      document.getElementById('mh-tc').value = m.tc ?? 3;
+      document.getElementById('mh-loai').value = m.loai || 'Bắt buộc';
+      document.getElementById('mh-gv').value = m.gv || '';
+      document.getElementById('mh-email').value = m.email || '';
+      document.getElementById('mh-sdt').value = m.sdt || '';
+      document.getElementById('mh-dat').checked = !!m.dat;
+      document.getElementById('card-form-subject').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('mh-gv').focus();
+    }
+
+    async function deleteSubject(id) {
+      const m = dsMonHoc.find(x => x.id === id);
+      if (!m || !confirm(`Xóa môn "${m.ten}" khỏi database?`)) return;
+      await fetch(`${API_MON}/${id}`, { method: 'DELETE' });
+      showToast('Đã xóa môn học khỏi DB');
+      loadAll();
+    }
+
+    function resetFormSubject() {
+      document.getElementById('form-subject').reset();
+      document.getElementById('mh-id').value = '';
+      dongBoHocKyForm();
+    }
+
+    function chonMonVaoLich(id) {
+      const m = dsMonHoc.find(x => x.id === id);
+      if (!m) return;
+      resetFormLich();
+      renderSubjectDropdown();
+      document.getElementById('lh-mon').value = m.ten;
+      tuDongDienGiangVien();
+      switchTab('schedule');
+      document.getElementById('lh-thu').focus();
+    }
+
+    function renderStats() {
+      document.getElementById('stat-mon').textContent = dsLich.length;
+      document.getElementById('stat-homnay').textContent = dsHomNay.length;
+      document.getElementById('stat-chuaxong').textContent = dsBaiTap.filter(b => !b.hoanThanh).length;
+      document.getElementById('stat-saphan').textContent = dsSapHan.length;
+    }
+
+    function renderOverview() {
+      document.getElementById('ov-lich').innerHTML = dsHomNay.length
+        ? dsHomNay.map(l => `
+          <div class="list-item">
+            <div>
+              <strong>${l.tenMon}</strong>
+              <div class="item-sub">${l.gioBatDau.slice(0, 5)} – ${l.gioKetThuc.slice(0, 5)} • Phòng ${l.phongHoc || '-'}</div>
+            </div>
+            <span class="badge">${l.giangVien || 'Lịch học'}</span>
+          </div>`).join('')
+        : '<p class="item-sub">Hôm nay bạn không có lịch học nào.</p>';
+
+      document.getElementById('ov-baitap').innerHTML = dsSapHan.length
+        ? dsSapHan.map(b => `
+          <div class="list-item">
+            <div>
+              <strong>${b.tieuDe}</strong>
+              <div class="item-sub">${b.lichHoc.tenMon} • Hạn: ${new Date(b.hanNop).toLocaleString('vi-VN')}</div>
+            </div>
+            <span class="badge badge-warn">Sắp hết hạn</span>
+          </div>`).join('')
+        : '<p class="item-sub">Không có bài tập sắp hết hạn trong 3 ngày tới.</p>';
+    }
+
+    function renderTimetable() {
+      const days = [2, 3, 4, 5, 6, 7, 8];
+      document.getElementById('timetable').innerHTML = days.map(d => {
+        const slots = dsLich.filter(l => l.thuTrongTuan === d && (l.tuan || 1) === tuanDangXem);
+        const ngay = getNgayCuaThu(tuanDangXem, d);
+        const laHomNay = ngay.toDateString() === new Date().toDateString();
+        return `
+          <div class="day-col ${laHomNay ? 'today' : ''}">
+            <div class="day-title">
+              <span>${tenThu(d)}</span>
+              <span class="day-date">${formatDDMM(ngay)}</span>
+              <button class="btn-mini-add" onclick="themNhanhVaoThu(${d})" title="Thêm lịch vào ${tenThu(d)} (${formatDDMM(ngay)})">+</button>
+            </div>
+            ${slots.length ? slots.map(l => `
+              <div class="slot-card">
+                <strong>${l.tenMon}</strong>
+                <div class="slot-meta">${l.gioBatDau.slice(0, 5)} – ${l.gioKetThuc.slice(0, 5)}</div>
+                <div class="slot-meta">P.${l.phongHoc || '-'} ${l.giangVien ? '• ' + l.giangVien : ''}</div>
+                <div class="slot-actions">
+                  <button class="btn-secondary" onclick="editLich(${l.id})">Sửa</button>
+                  <button class="btn-danger" onclick="deleteLich(${l.id})">Xóa</button>
+                </div>
+              </div>`).join('') : '<div class="slot-meta" style="text-align:center;">Trống</div>'}
+          </div>`;
+      }).join('');
+
+      document.getElementById('bt-lich').innerHTML = dsLich
+        .map(l => `<option value="${l.id}">${l.tenMon} (${tenThu(l.thuTrongTuan)})</option>`)
+        .join('');
+    }
+
+    function renderBaiTap() {
+      document.getElementById('list-baitap').innerHTML = dsBaiTap.length
+        ? dsBaiTap.map(b => `
+          <div class="list-item ${b.hoanThanh ? 'done' : ''}">
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              <input type="checkbox" ${b.hoanThanh ? 'checked' : ''} onchange="toggleDoneBaiTap(${b.id}, this.checked)" style="width:16px; height:16px; margin-top:3px; cursor:pointer;" />
+              <div>
+                <strong>${b.tieuDe}</strong>
+                <span class="badge ${b.hoanThanh ? 'badge-done' : ''}" style="margin-left:6px;">
+                  ${b.hoanThanh ? 'Hoàn thành' : b.lichHoc.tenMon}
+                </span>
+                <div class="item-sub">Hạn nộp: ${new Date(b.hanNop).toLocaleString('vi-VN')} ${b.moTa ? '• ' + b.moTa : ''}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-secondary" onclick="editBaiTap(${b.id})">Sửa</button>
+              <button class="btn-danger" onclick="deleteBaiTap(${b.id})">Xóa</button>
+            </div>
+          </div>`).join('')
+        : '<p class="item-sub">Chưa có bài tập nào.</p>';
+    }
+
+    async function toggleDoneBaiTap(id, checked) {
+      const b = dsBaiTap.find(x => x.id === id);
+      if (!b) return;
+      await fetch(`${API_BT}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lichHocId: b.lichHoc.id,
+          tieuDe: b.tieuDe,
+          moTa: b.moTa,
+          hanNop: b.hanNop,
+          hoanThanh: checked,
+        }),
+      });
+      showToast(checked ? 'Đã đánh dấu hoàn thành ✓' : 'Đã mở lại bài tập');
+      loadAll();
+    }
+
+    function renderAlertsFull() {
+      const items = [
+        ...dsHomNay.map(l => `<div class="list-item"><div><strong>📅 Học hôm nay: ${l.tenMon}</strong><div class="item-sub">${l.gioBatDau.slice(0, 5)} – ${l.gioKetThuc.slice(0, 5)} • Phòng ${l.phongHoc || '-'}</div></div><span class="badge">Hôm nay</span></div>`),
+        ...dsSapHan.map(b => `<div class="list-item"><div><strong>⏰ Sắp hết hạn: ${b.tieuDe}</strong><div class="item-sub">${b.lichHoc.tenMon} • Hạn: ${new Date(b.hanNop).toLocaleString('vi-VN')}</div></div><span class="badge badge-warn">Cần nộp sớm</span></div>`),
+      ];
+      document.getElementById('alerts-full').innerHTML = items.length ? items.join('') : '<p class="item-sub">Bạn không có thông báo nào.</p>';
+    }
+
+    // CRUD Lịch học
+    document.getElementById('form-lich').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('lh-id').value;
+      const phong = document.getElementById('lh-phong').value;
+      rememberRoom(phong);
+      const body = {
+        tenMon: document.getElementById('lh-mon').value,
+        giangVien: document.getElementById('lh-gv').value,
+        phongHoc: phong,
+        thuTrongTuan: Number(document.getElementById('lh-thu').value),
+        gioBatDau: document.getElementById('lh-bd').value,
+        gioKetThuc: document.getElementById('lh-kt').value,
+        tuan: Number(document.getElementById('lh-tuan').value),
+      };
+      await fetch(id ? `${API_LICH}/${id}` : API_LICH, {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showToast(id ? 'Đã cập nhật lịch học' : 'Đã thêm lịch học ✓');
+      resetFormLich();
+      loadAll();
+    });
+
+    function editLich(id) {
+      const l = dsLich.find(x => x.id === id);
+      renderSubjectDropdown();
+      const sel = document.getElementById('lh-mon');
+      if (![...sel.options].some(o => o.value === l.tenMon)) {
+        const opt = document.createElement('option');
+        opt.value = l.tenMon;
+        opt.textContent = l.tenMon;
+        sel.appendChild(opt);
+      }
+      document.getElementById('lh-id').value = l.id;
+      sel.value = l.tenMon;
+      document.getElementById('lh-gv').value = l.giangVien || '';
+      document.getElementById('lh-phong').value = l.phongHoc || '';
+      document.getElementById('lh-thu').value = l.thuTrongTuan;
+      document.getElementById('lh-bd').value = l.gioBatDau.slice(0, 5);
+      document.getElementById('lh-kt').value = l.gioKetThuc.slice(0, 5);
+      document.getElementById('lh-tuan').value = l.tuan || 1;
+      switchTab('schedule');
+      document.getElementById('card-form-lich').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function deleteLich(id) {
+      if (!confirm('Xóa lịch học sẽ xóa luôn các bài tập liên quan. Tiếp tục?')) return;
+      await fetch(`${API_LICH}/${id}`, { method: 'DELETE' });
+      showToast('Đã xóa lịch học');
+      loadAll();
+    }
+
+    function resetFormLich() {
+      document.getElementById('form-lich').reset();
+      document.getElementById('lh-id').value = '';
+      document.getElementById('lh-bd').value = '06:30';
+      document.getElementById('lh-kt').value = '09:00';
+    }
+
+    // CRUD Bài tập
+    document.getElementById('form-baitap').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('bt-id').value;
+      const body = {
+        lichHocId: Number(document.getElementById('bt-lich').value),
+        tieuDe: document.getElementById('bt-tieude').value,
+        moTa: document.getElementById('bt-mota').value,
+        hanNop: document.getElementById('bt-han').value,
+        hoanThanh: document.getElementById('bt-done').checked,
+      };
+      await fetch(id ? `${API_BT}/${id}` : API_BT, {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showToast(id ? 'Đã cập nhật bài tập' : 'Đã thêm bài tập ✓');
+      resetFormBaiTap();
+      loadAll();
+    });
+
+    function editBaiTap(id) {
+      const b = dsBaiTap.find(x => x.id === id);
+      document.getElementById('bt-id').value = b.id;
+      document.getElementById('bt-lich').value = b.lichHoc.id;
+      document.getElementById('bt-tieude').value = b.tieuDe;
+      document.getElementById('bt-mota').value = b.moTa || '';
+      document.getElementById('bt-han').value = b.hanNop.slice(0, 16);
+      document.getElementById('bt-done').checked = b.hoanThanh;
+      switchTab('assignments');
+      document.getElementById('card-form-baitap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function deleteBaiTap(id) {
+      if (!confirm('Xóa bài tập này?')) return;
+      await fetch(`${API_BT}/${id}`, { method: 'DELETE' });
+      showToast('Đã xóa bài tập');
+      loadAll();
+    }
+
+    function resetFormBaiTap() {
+      document.getElementById('form-baitap').reset();
+      document.getElementById('bt-id').value = '';
+      chonHanNop(3);
+    }
+
+    // Khởi tạo hạn nộp mặc định +3 ngày và tải dữ liệu từ SQL Server
+    chonHanNop(3);
+    loadAll();
+
+    let pendingSchedules = [];
+    let undoStack = []; // Lưu lịch sử từng đợt thêm để Undo: [ [id1, id2], [id3, ...] ]
+
+    function updateUndoButton() {
+      const btn = document.getElementById('btn-undo-head');
+      if (!btn) return;
+      btn.disabled = undoStack.length === 0;
+      btn.textContent = undoStack.length ? `↩️ Undo (${undoStack[undoStack.length - 1].length})` : '↩️ Undo';
+    }
+
+    function toggleChat() {
+      document.getElementById('chat-box').classList.toggle('open');
+      if (document.getElementById('chat-box').classList.contains('open')) {
+        document.getElementById('chat-input').focus();
+      }
+    }
+
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
+
+    function addMsg(html, type = 'bot') {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = `msg msg-${type}`;
+      if (type === 'user') div.textContent = html;
+      else div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function tietSangGio(text) {
+      if (/tiết\s*1\s*[-–]\s*3/i.test(text)) return ['06:30', '09:00'];
+      if (/tiết\s*4\s*[-–]\s*6/i.test(text)) return ['09:10', '11:40'];
+      if (/tiết\s*7\s*[-–]\s*9/i.test(text)) return ['12:30', '15:00'];
+      if (/tiết\s*10\s*[-–]\s*12/i.test(text)) return ['15:10', '17:40'];
+      if (/tiết\s*13\s*[-–]\s*15|tối/i.test(text)) return ['18:00', '20:30'];
+      return null;
+    }
+
+    function parseLineToSchedule(raw, currentWeek) {
+      let line = raw.trim();
+      if (!line) return null;
+
+      let thu = null;
+      const mThu = line.match(/(?:thứ\s*([2-7])|\bT([2-7])\b|(chủ\s*nhật|\bCN\b))/i);
+      if (mThu) {
+        if (mThu[1]) thu = Number(mThu[1]);
+        else if (mThu[2]) thu = Number(mThu[2]);
+        else thu = 8;
+        line = line.replace(mThu[0], ' ');
+      }
+
+      let gioBatDau = '06:30';
+      let gioKetThuc = '09:00';
+      const mGio = line.match(/(\d{1,2}:\d{2})\s*[-–to\s]+\s*(\d{1,2}:\d{2})/i);
+      if (mGio) {
+        gioBatDau = mGio[1].padStart(5, '0');
+        gioKetThuc = mGio[2].padStart(5, '0');
+        line = line.replace(mGio[0], ' ');
+      } else {
+        const tg = tietSangGio(line);
+        if (tg) {
+          [gioBatDau, gioKetThuc] = tg;
+          line = line.replace(/(tiết\s*\d+\s*[-–]\s*\d+|tối)/i, ' ');
+        }
+      }
+
+      // Hỗ trợ cả phòng dạng H3.1.1, H8.1.1, X13.07, A4.02
+      let phongHoc = '';
+      const mPhong = line.match(/\b([A-Z]\d{1,2}(?:\.\d{1,2}){1,2})\b/i);
+      if (mPhong) {
+        phongHoc = mPhong[1].toUpperCase();
+        line = line.replace(mPhong[0], ' ');
+      }
+
+      let giangVien = '';
+      const parts = line.split(/[|,;]/).map(s => s.trim()).filter(Boolean);
+      let remain = parts[0] || '';
+      if (parts.length >= 2) {
+        giangVien = parts.slice(1).join(' ');
+      } else {
+        const mGV = remain.match(/(?:gv|giảng viên|thầy|cô)[:\s]+(.+)$/i);
+        if (mGV) {
+          giangVien = mGV[1].trim();
+          remain = remain.replace(mGV[0], '').trim();
+        }
+      }
+
+      const cleanName = remain.replace(/[-–|]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const matched = dsMonHoc.find(m =>
+        cleanName.toLowerCase().includes(m.ten.toLowerCase()) ||
+        m.ten.toLowerCase().includes(cleanName.toLowerCase())
+      );
+      const tenMon = matched ? matched.ten : cleanName;
+      if (!giangVien && matched && matched.gv) {
+        giangVien = matched.gv;
+      }
+
+      if (!tenMon || !thu) return null;
+      return {
+        week: currentWeek,
+        tenMon,
+        giangVien,
+        phongHoc,
+        thuTrongTuan: thu,
+        gioBatDau,
+        gioKetThuc
+      };
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      addMsg(text, 'user');
+
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      let currentWeek = 'Tuần hiện tại';
+      const parsed = [];
+
+      for (const line of lines) {
+        // Nhận diện dòng tiêu đề tuần (VD: "Tuần 1", "Tuần 2 (04/01 - 10/01)", "28/12 - 03/01")
+        if (/^(tuần\s*\d+|week\s*\d+)/i.test(line) || /^\d{1,2}\/\d{1,2}\s*[-–]\s*\d{1,2}\/\d{1,2}/.test(line)) {
+          currentWeek = line;
+          continue;
+        }
+        const item = parseLineToSchedule(line, currentWeek);
+        if (item) parsed.push(item);
+      }
+
+      if (!parsed.length) {
+        addMsg('Mình chưa nhận diện được lịch học nào. Bạn thử ghi kèm <strong>Thứ</strong> và <strong>tên môn</strong> nhé, ví dụ:<br><code>Tuần 1<br>Thứ 3 Công nghệ phần mềm 06:30-09:00 X13.07 | Nguyễn Thị Hạnh</code>');
+        return;
+      }
+
+      // Gom nhóm theo tuần và sắp xếp theo Thứ -> Giờ bắt đầu
+      const groups = {};
+      for (const p of parsed) {
+        if (!groups[p.week]) groups[p.week] = [];
+        groups[p.week].push(p);
+      }
+      Object.values(groups).forEach(arr =>
+        arr.sort((a, b) => a.thuTrongTuan - b.thuTrongTuan || a.gioBatDau.localeCompare(b.gioBatDau))
+      );
+
+      pendingSchedules = parsed;
+      const html = `
+        Mình tìm thấy <strong>${parsed.length} buổi học</strong> trong <strong>${Object.keys(groups).length} tuần</strong>:
+        ${Object.entries(groups).map(([weekName, items]) => `
+          <div class="week-group">
+            <div class="week-group-title">📅 ${weekName} (${items.length} buổi)</div>
+            <div class="week-group-body">
+              ${items.map(p => `
+                <div class="preview-item">
+                  <strong>${p.tenMon}</strong><br>
+                  ${tenThu(p.thuTrongTuan)} • ${p.gioBatDau}–${p.gioKetThuc} ${p.phongHoc ? '• P.' + p.phongHoc : ''} ${p.giangVien ? '• GV: ' + p.giangVien : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="btn-primary" onclick="confirmSaveSchedules()" style="padding:6px 10px; font-size:12px;">💾 Lưu tất cả vào DB</button>
+          <button class="btn-secondary" onclick="pendingSchedules=[]; addMsg('Đã hủy thêm lịch.')" style="padding:6px 10px; font-size:12px;">Hủy</button>
+        </div>
+      `;
+      addMsg(html, 'bot');
+    }
+
+    async function confirmSaveSchedules() {
+      if (!pendingSchedules.length) return;
+      const savedIds = [];
+      for (const s of pendingSchedules) {
+        rememberRoom(s.phongHoc);
+        const res = await fetch(API_LICH, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenMon: s.tenMon,
+            giangVien: s.giangVien,
+            phongHoc: s.phongHoc,
+            thuTrongTuan: s.thuTrongTuan,
+            gioBatDau: s.gioBatDau,
+            gioKetThuc: s.gioKetThuc
+          }),
+        });
+        if (res.ok) {
+          const created = await res.json();
+          if (created && created.id) savedIds.push(created.id);
+        }
+      }
+
+      const count = savedIds.length;
+      pendingSchedules = [];
+      if (count > 0) {
+        undoStack.push(savedIds);
+        updateUndoButton();
+      }
+
+      addMsg(`✅ Đã lưu thành công <strong>${count} buổi học</strong> vào SQL Server!
+        <div style="margin-top:6px;">
+          <button class="btn-undo-head" onclick="undoLastBatch()">↩️ Hoàn tác (Undo) ${count} buổi vừa thêm</button>
+        </div>`);
+      showToast(`Đã thêm ${count} buổi học ✓`);
+      loadAll();
+    }
+
+    async function undoLastBatch() {
+      if (!undoStack.length) {
+        addMsg('Không còn đợt thêm lịch nào để hoàn tác.');
+        return;
+      }
+      const ids = undoStack.pop();
+      updateUndoButton();
+
+      for (const id of ids) {
+        await fetch(`${API_LICH}/${id}`, { method: 'DELETE' });
+      }
+      addMsg(`↩️ Đã hoàn tác và xóa <strong>${ids.length} buổi học</strong> vừa thêm nhầm khỏi SQL Server!`);
+      showToast(`Đã Undo ${ids.length} buổi học ✓`);
+      loadAll();
+    }
+    const TUAN_HIEN_TAI = 1; // Đổi số này nếu muốn tuần mặc định khác
+    let tuanDangXem = TUAN_HIEN_TAI;
+    // Ngày Thứ 2 đầu tiên của Tuần 1 (theo lịch bạn gửi: 28/12/2026)
+    const NGAY_BAT_DAU_TUAN_1 = new Date(2026, 11, 28); // Tháng 12 là số 11 (JS đếm từ 0)
+
+    function getNgayCuaThu(tuan, thu) {
+      const d = new Date(NGAY_BAT_DAU_TUAN_1);
+      const offset = (tuan - 1) * 7 + (thu - 2); // Thứ 2 -> +0, Chủ nhật (8) -> +6
+      d.setDate(d.getDate() + offset);
+      return d;
+    }
+
+    function formatDDMM(d) {
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatDDMMYYYY(d) {
+      return `${formatDDMM(d)}/${d.getFullYear()}`;
+    }
+
+    function capNhatNhanTuan() {
+      const bd = getNgayCuaThu(tuanDangXem, 2);
+      const kt = getNgayCuaThu(tuanDangXem, 8);
+      document.getElementById('week-label').textContent =
+        `Tuần ${tuanDangXem} (${formatDDMM(bd)} – ${formatDDMMYYYY(kt)})`;
+      document.getElementById('lh-tuan').value = tuanDangXem;
+      const nextWeek = Math.min(10, tuanDangXem + 1);
+      document.getElementById('copy-to-week').value = nextWeek === tuanDangXem ? Math.max(1, tuanDangXem - 1) : nextWeek;
+    }
+
+    function doiTuan(delta) {
+      const moi = tuanDangXem + delta;
+      if (moi < 1 || moi > 10) return;
+      tuanDangXem = moi;
+      capNhatNhanTuan();
+      renderTimetable();
+    }
+
+    function veTuanHienTai() {
+      tuanDangXem = TUAN_HIEN_TAI;
+      capNhatNhanTuan();
+      renderTimetable();
+    }
+
+    async function saoChepTuan() {
+      const toWeek = Number(document.getElementById('copy-to-week').value);
+      if (toWeek === tuanDangXem) {
+        showToast('Tuần đích phải khác tuần hiện tại');
+        return;
+      }
+      const soBuoi = dsLich.filter(l => (l.tuan || 1) === tuanDangXem).length;
+      if (!soBuoi) {
+        showToast(`Tuần ${tuanDangXem} chưa có lịch để sao chép`);
+        return;
+      }
+      if (!confirm(`Sao chép ${soBuoi} buổi từ Tuần ${tuanDangXem} sang Tuần ${toWeek}?`)) return;
+
+      const res = await fetch(`${API_LICH}/copy-week?fromWeek=${tuanDangXem}&toWeek=${toWeek}`, {
+        method: 'POST',
+      });
+      if (res.ok) {
+        showToast(`Đã sao chép sang Tuần ${toWeek} ✓`);
+        tuanDangXem = toWeek;
+        capNhatNhanTuan();
+        await loadAll();
+      } else {
+        showToast('Không thể sao chép (kiểm tra API /copy-week)');
+      }
+    }
+  </script>
+</body>
+
+</html>
